@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOS Calculator</title>
+
+<style>
+*{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+}
+
+body{
+    font-family:sans-serif;
+    background:#f5f7fa;
+    padding:15px;
+}
+
+.container{
+    max-width:500px;
+    margin:auto;
+    background:white;
+    border-radius:15px;
+    padding:20px;
+    box-shadow:0 4px 15px rgba(0,0,0,0.15);
+}
+
+h1{
+    text-align:center;
+    margin-bottom:20px;
+}
+
+.input-group{
+    margin-bottom:15px;
+}
+
+label{
+    display:block;
+    margin-bottom:5px;
+    font-weight:bold;
+}
+
+input[type="number"]{
+    width:100%;
+    padding:12px;
+    font-size:18px;
+    border:1px solid #ccc;
+    border-radius:8px;
+}
+
+button{
+    width:100%;
+    padding:15px;
+    font-size:20px;
+    border:none;
+    border-radius:10px;
+    background:#007bff;
+    color:white;
+    cursor:pointer;
+}
+
+button:active{
+    transform:scale(0.98);
+}
+
+.slider-box{
+    margin-top:20px;
+    padding:15px;
+    background:#f8f8f8;
+    border-radius:10px;
+}
+
+input[type="range"]{
+    width:100%;
+}
+
+.result{
+    margin-top:20px;
+    padding:15px;
+    background:#eef5ff;
+    border-radius:10px;
+    line-height:1.8;
+    word-break:break-all;
+}
+
+.result div{
+    margin-bottom:8px;
+}
+
+.p-result{
+    margin-top:10px;
+    padding:12px;
+    background:#fff7e6;
+    border-radius:8px;
+    font-size:20px;
+    font-weight:bold;
+    text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>SOS Calculator</h1>
+
+    <div class="input-group">
+        <label>B</label>
+        <input type="number" id="B" step="any">
+    </div>
+
+    <div class="input-group">
+        <label>S</label>
+        <input type="number" id="S" step="any">
+    </div>
+
+    <div class="input-group">
+        <label>O1</label>
+        <input type="number" id="O1" step="any">
+    </div>
+
+    <button onclick="myFunc()">START</button>
+
+    <div class="slider-box">
+
+        <label>
+            K :
+            <span id="kValue">0.000</span>
+        </label>
+
+        <input
+            type="range"
+            id="kSlider"
+            min="0"
+            max="1"
+            step="0.001"
+            value="0"
+            oninput="updateP()">
+
+        <div class="p-result">
+            P = <span id="pValue">-</span>
+        </div>
+
+    </div>
+
+    <div class="result" id="result">
+        結果がここに表示されます
+    </div>
+
+</div>
+
+<script>
+
+let calcData = null;
+
+function myFunc(){
+
+    let B = parseFloat(document.getElementById("B").value);
+    let S = parseFloat(document.getElementById("S").value);
+    let O1 = parseFloat(document.getElementById("O1").value);
+
+    if(isNaN(B) || isNaN(S) || isNaN(O1)){
+        alert("数値を入力してください");
+        return;
+    }
+
+    let T1 = (B - S) / O1;
+
+    let O2 = B - S - O1;
+
+    if(O2 === 0){
+        alert("O2 が 0 になるため計算できません");
+        return;
+    }
+
+    let T2 = (B - S) / O2;
+
+    if(T1 <= 0 || T2 <= 0){
+        alert("log計算のため T1,T2 は正数である必要があります");
+        return;
+    }
+
+    let L1 = Math.log(T1 / T2);
+    let L2 = Math.log(T2 / T1);
+
+    let S1 = S * (1 + L1);
+    let S2 = S * (1 + L2);
+
+    calcData = {
+        O2,
+        S1,
+        S2
+    };
+
+    document.getElementById("result").innerHTML = `
+        <div><b>T1</b> = ${T1}</div>
+        <div><b>O2</b> = ${O2}</div>
+        <div><b>T2</b> = ${T2}</div>
+
+        <hr>
+
+        <div><b>L1 = log(T1/T2)</b> = ${L1}</div>
+        <div><b>L2 = log(T2/T1)</b> = ${L2}</div>
+
+        <hr>
+
+        <div><b>S1</b> = ${S1}</div>
+        <div><b>S2</b> = ${S2}</div>
+    `;
+
+    updateP();
+}
+
+function updateP(){
+
+    let K = parseFloat(
+        document.getElementById("kSlider").value
+    );
+
+    document.getElementById("kValue").textContent =
+        K.toFixed(3);
+
+    if(!calcData){
+        document.getElementById("pValue").textContent = "-";
+        return;
+    }
+
+    let O2 = calcData.O2;
+    let S1 = calcData.S1;
+    let S2 = calcData.S2;
+
+    let denominator = (S2 - S1 * K);
+
+    if(Math.abs(denominator) < 1e-12){
+        document.getElementById("pValue").textContent =
+            "∞";
+        return;
+    }
+
+    let P =
+        (O2 - 0.05 * S1 * K)
+        /
+        denominator;
+
+    document.getElementById("pValue").textContent =
+        P.toFixed(10);
+}
+
+</script>
+
+</body>
+</html>
+
